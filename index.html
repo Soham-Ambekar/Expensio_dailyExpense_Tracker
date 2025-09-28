@@ -1,0 +1,821 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Expensio - Daily Expense Tracker</title>
+
+
+  <!-- PWA meta (helps Add to Home Screen when hosted) -->
+  <meta name="theme-color" content="#0f766e"/>
+  <link rel="manifest" href="#" id="manifest-link">
+
+  <style>
+    :root{
+      --bg:#0f172a;
+      --card:#0b1220;
+      --muted:#94a3b8;
+      --accent:#06b6d4;
+      --accent-2:#06b6d4;
+      --success:#10b981;
+      --danger:#ef4444;
+      --glass: rgba(255,255,255,0.03);
+      --glass-2: rgba(255,255,255,0.02);
+      --radius:14px;
+      --card-padding:14px;
+      --max-width:960px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background: linear-gradient(180deg,#071024 0%, #071a2a 60%);
+      color:#e6eef6;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      padding:18px;
+      display:flex;
+      justify-content:center;
+      align-items:flex-start;
+      min-height:100%;
+    }
+
+    .app {
+      width:100%;
+      max-width:var(--max-width);
+      margin:0 auto;
+    }
+
+    header{
+      display:flex;
+      align-items:center;
+      gap:12px;
+      margin-bottom:14px;
+    }
+    .logo {
+      width:56px;
+      height:56px;
+      border-radius:12px;
+      background:linear-gradient(135deg,var(--accent),#0891b2);
+      display:flex;align-items:center;justify-content:center;
+      box-shadow: 0 6px 18px rgba(2,6,23,0.6);
+      font-weight:700;font-size:20px;color:#02111a;
+    }
+    h1{ margin:0;font-size:20px}
+    p.lead{margin:0;color:var(--muted); font-size:13px}
+
+    .grid {
+      display:grid;
+      gap:12px;
+      grid-template-columns: 1fr;
+    }
+
+    @media(min-width:880px){
+      .grid{ grid-template-columns: 360px 1fr }
+    }
+
+    .card {
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:var(--radius);
+      padding:var(--card-padding);
+      box-shadow: 0 6px 20px rgba(2,6,23,0.6);
+      border: 1px solid rgba(255,255,255,0.03);
+    }
+
+    label{ display:block; font-size:13px; color:var(--muted); margin-bottom:6px }
+    input[type="text"], input[type="number"], select, textarea, input[type="date"], input[type="time"]{
+      width:100%; padding:10px 12px; border-radius:10px;
+      background:var(--glass); border:1px solid rgba(255,255,255,0.04);
+      color:inherit; outline:none; font-size:14px;
+    }
+    textarea{ min-height:60px; resize:vertical }
+
+    .row { display:flex; gap:8px }
+    .row > * { flex:1 }
+
+    .btn {
+      background:linear-gradient(90deg,var(--accent), #0891b2);
+      color:#02111a; font-weight:600; border:none; padding:10px 14px;
+      border-radius:10px; cursor:pointer; font-size:14px;
+    }
+    .btn.ghost { background:transparent; color:var(--muted); border:1px solid rgba(255,255,255,0.04) }
+    .btn.danger { background: linear-gradient(90deg,#ef4444,#f97316); color:white }
+
+    .small { font-size:13px; color:var(--muted) }
+
+    .balance {
+      display:flex; align-items:center; justify-content:space-between;
+      gap:12px;
+    }
+    .balance .big { font-size:22px; font-weight:700 }
+    .meta { color:var(--muted); font-size:12px }
+
+    .controls { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px }
+    .controls .chip {
+      padding:8px 10px; background:var(--glass-2); border-radius:999px; font-size:13px; color:var(--muted);
+      border:1px solid rgba(255,255,255,0.02);
+    }
+
+    .list { max-height:360px; overflow:auto; margin-top:8px; display:flex; flex-direction:column; gap:8px; padding-right:6px }
+    .entry {
+      display:flex; gap:12px; align-items:center; padding:10px; border-radius:10px;
+      background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.00));
+      border:1px solid rgba(255,255,255,0.02);
+    }
+    .entry .amt { min-width:110px; font-weight:700; text-align:right }
+    .entry .meta { font-size:12px; color:var(--muted) }
+    .entry .cat { padding:6px 8px; border-radius:8px; background:rgba(255,255,255,0.02); font-size:12px }
+
+    .totals { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px }
+    .stat { padding:10px; border-radius:10px; background:var(--glass-2); min-width:120px; text-align:center }
+    .stat .n { font-weight:700; font-size:16px }
+    .stat .l { font-size:12px; color:var(--muted) }
+
+    canvas{ width:100%; max-width:100%; height:160px; border-radius:8px; background:transparent }
+
+    .footer-row { display:flex; gap:8px; align-items:center; justify-content:space-between; margin-top:10px; flex-wrap:wrap }
+    .muted-center { text-align:center; color:var(--muted); font-size:12px; margin-top:8px }
+
+    /* tiny helpers */
+    .right { text-align:right }
+    .flex { display:flex; gap:8px; align-items:center }
+    .pill { padding:6px 8px; border-radius:999px; background:rgba(255,255,255,0.02); font-size:12px }
+    .tiny { font-size:12px }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="logo"><h2 style="font-size: 34px;">🤑</h2></div>
+      <div>
+        <h1>Expensio</h1>
+        <p class="lead">Simple, offline expense tracker — daily / weekly / monthly insights</p>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- LEFT: Input + Balance -->
+      <div>
+        <div class="card">
+          <div class="balance">
+            <div>
+              <div class="small">Current Balance</div>
+              <div class="big" id="currentBalance">₹0.00</div>
+              <div class="meta" id="balMeta">Last updated: -</div>
+            </div>
+            <div style="min-width:140px; display:flex; flex-direction:column; gap:8px">
+              <button class="btn" id="addBalanceBtn">Add Balance</button>
+              <button class="btn ghost" id="setStartBtn">Set Starting Balance</button>
+            </div>
+          </div>
+
+          <hr style="border:none; height:8px; background:transparent" />
+
+          <div>
+            <label>Add new entry</label>
+            <div class="row" style="margin-bottom:8px">
+              <select id="type">
+                <option value="expense">Expense</option>
+                <option value="income">Income</option>
+              </select>
+              <input type="number" id="amount" placeholder="Amount" min="0" step="0.01" />
+            </div>
+
+            <div style="margin-bottom:8px">
+              <input type="text" id="note" placeholder="Note (e.g., Lunch, Bus fare)" />
+            </div>
+
+            <div class="row" style="margin-bottom:8px">
+              <select id="category">
+                <option value="Food">Food</option>
+                <option value="Travel">Bike Services/Petrol</option>
+                <option value="Shopping">Shopping</option>
+                <option value="Health">Health</option>
+                <option value="Other">Other</option>
+              </select>
+              <input type="date" id="date" />
+            </div>
+
+            <div class="row">
+              <input type="time" id="time" />
+              <button class="btn" id="addBtn">Add</button>
+            </div>
+
+            <div style="margin-top:10px" class="controls">
+              <div class="chip" id="filterToday">Today</div>
+              <div class="chip" id="filterWeek">This Week</div>
+              <div class="chip" id="filterMonth">This Month</div>
+              <div class="chip" id="filterAll">All</div>
+            </div>
+
+            <div style="margin-top:12px">
+              <div class="small">Quick actions</div>
+              <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap">
+                <button class="btn ghost" id="exportBtn">Export JSON</button>
+                <button class="btn ghost" id="importBtn">Import JSON</button>
+                <input type="file" id="importFile" style="display:none" accept=".json" />
+                <button class="btn ghost" id="clearBtn">Clear All</button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <div class="small">Totals</div>
+          <div class="totals">
+            <div class="stat">
+              <div class="n" id="todayN">₹0.00</div>
+              <div class="l">Today</div>
+            </div>
+            <div class="stat">
+              <div class="n" id="weekN">₹0.00</div>
+              <div class="l">This Week</div>
+            </div>
+            <div class="stat">
+              <div class="n" id="monthN">₹0.00</div>
+              <div class="l">This Month</div>
+            </div>
+            <div class="stat">
+              <div class="n" id="incomeN">₹0.00</div>
+              <div class="l">Income (Month)</div>
+            </div>
+          </div>
+
+          <div style="margin-top:12px">
+            <div class="small">Charts</div>
+            <canvas id="weekChart"></canvas>
+            <canvas id="catChart" style="margin-top:8px;"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: List & filters -->
+      <div>
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:12px">
+            <div>
+              <div class="small">Transactions</div>
+              <div class="muted-center small" id="listMeta">Showing: All · Total items: 0</div>
+            </div>
+            <div class="flex">
+              <select id="sortBy">
+                <option value="new">Newest</option>
+                <option value="old">Oldest</option>
+                <option value="amountDesc">Amount ↓</option>
+                <option value="amountAsc">Amount ↑</option>
+              </select>
+              <input type="text" id="search" placeholder="Search note or category" />
+            </div>
+          </div>
+
+          <div class="list" id="entryList" aria-live="polite"></div>
+
+          <div class="footer-row">
+            <div class="small">Tip: Tap an entry to edit or delete it.</div>
+            <div>
+              <button class="btn ghost" id="restoreSample">Restore sample data</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <div class="small">About & Help</div>
+          <div class="muted-center small" style="margin-top:8px">
+            Data stored locally on this device. Use Export to backup. If you lose data, import the exported JSON.
+            <p>Build By <p> <b>Soham Ambekar</b> </p></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /*******************************
+     * PocketTrack - single file app
+     * Data model: entries[] stored in localStorage
+     ********************************/
+    const KEY = 'pockettrack_v1';
+    const BAL_KEY = 'pockettrack_balance_v1';
+
+    // DOM
+    const amountEl = document.getElementById('amount');
+    const noteEl = document.getElementById('note');
+    const dateEl = document.getElementById('date');
+    const timeEl = document.getElementById('time');
+    const addBtn = document.getElementById('addBtn');
+    const typeEl = document.getElementById('type');
+    const catEl = document.getElementById('category');
+
+    const currentBalanceEl = document.getElementById('currentBalance');
+    const balMetaEl = document.getElementById('balMeta');
+    const addBalanceBtn = document.getElementById('addBalanceBtn');
+    const setStartBtn = document.getElementById('setStartBtn');
+
+    const entryList = document.getElementById('entryList');
+    const todayN = document.getElementById('todayN');
+    const weekN = document.getElementById('weekN');
+    const monthN = document.getElementById('monthN');
+    const incomeN = document.getElementById('incomeN');
+
+    const filterToday = document.getElementById('filterToday');
+    const filterWeek = document.getElementById('filterWeek');
+    const filterMonth = document.getElementById('filterMonth');
+    const filterAll = document.getElementById('filterAll');
+    const sortBy = document.getElementById('sortBy');
+    const search = document.getElementById('search');
+    const listMeta = document.getElementById('listMeta');
+
+    const exportBtn = document.getElementById('exportBtn');
+    const importBtn = document.getElementById('importBtn');
+    const importFile = document.getElementById('importFile');
+    const clearBtn = document.getElementById('clearBtn');
+    const restoreSample = document.getElementById('restoreSample');
+
+    // charts
+    const weekCanvas = document.getElementById('weekChart');
+    const catCanvas = document.getElementById('catChart');
+
+    // state
+    let entries = loadEntries();
+    let balance = loadBalance();
+
+    // Init dates defaults
+    (function initDefaults(){
+      const now = new Date();
+      dateEl.value = now.toISOString().slice(0,10);
+      timeEl.value = now.toTimeString().slice(0,5);
+    })();
+
+    // events
+    addBtn.addEventListener('click', onAdd);
+    addBalanceBtn.addEventListener('click', onAddBalance);
+    setStartBtn.addEventListener('click', onSetStart);
+
+    filterToday.addEventListener('click', ()=>{ activeFilter='today'; render()});
+    filterWeek.addEventListener('click', ()=>{ activeFilter='week'; render()});
+    filterMonth.addEventListener('click', ()=>{ activeFilter='month'; render()});
+    filterAll.addEventListener('click', ()=>{ activeFilter='all'; render()});
+    sortBy.addEventListener('change', render);
+    search.addEventListener('input', render);
+    exportBtn.addEventListener('click', doExport);
+    importBtn.addEventListener('click', ()=>importFile.click());
+    importFile.addEventListener('change', handleImportFile);
+    clearBtn.addEventListener('click', clearAll);
+    restoreSample.addEventListener('click', restoreSampleData);
+
+    entryList.addEventListener('click', onEntryClick);
+
+    // state helpers
+    let activeFilter = 'all'; // all / today / week / month
+
+    function saveEntries(){
+      localStorage.setItem(KEY, JSON.stringify(entries));
+    }
+    function loadEntries(){
+      try{
+        const raw = localStorage.getItem(KEY);
+        if(!raw) return [];
+        return JSON.parse(raw).map(e=>{
+          // ensure old entries have id
+          if(!e.id) e.id = genId();
+          return e;
+        });
+      }catch(e){ console.error('load error',e); return [] }
+    }
+
+    function saveBalance(){
+      localStorage.setItem(BAL_KEY, JSON.stringify(balance));
+    }
+    function loadBalance(){
+      try{
+        const raw = localStorage.getItem(BAL_KEY);
+        if(!raw) return { amount:0, updated: null };
+        return JSON.parse(raw);
+      }catch(e){ return { amount:0, updated:null } }
+    }
+
+    function genId(){
+      return 'id_' + Math.random().toString(36).slice(2,9);
+    }
+
+    // add
+    function onAdd(){
+      const amt = parseFloat(amountEl.value);
+      const note = (noteEl.value||'').trim();
+      const cat = catEl.value || 'Other';
+      const typ = typeEl.value || 'expense';
+      const date = dateEl.value || new Date().toISOString().slice(0,10);
+      const time = timeEl.value || new Date().toTimeString().slice(0,5);
+
+      if(!amt || isNaN(amt) || amt <= 0){
+        alert('Enter a valid amount.');
+        return;
+      }
+      if(note.length < 1){
+        // allow empty note if user wants; not mandatory
+      }
+
+      const dt = new Date(date + 'T' + time + ':00');
+      const entry = {
+        id: genId(),
+        amount: Math.round(amt*100)/100,
+        note,
+        category: cat,
+        type: typ, // expense | income
+        ts: dt.toISOString()
+      };
+      entries.push(entry);
+      saveEntries();
+
+      // update balance immediately for income/expense
+      if(typ === 'income'){
+        balance.amount = +(balance.amount || 0) + entry.amount;
+        balance.updated = new Date().toISOString();
+        saveBalance();
+      } else {
+        balance.amount = +(balance.amount || 0) - entry.amount;
+        balance.updated = new Date().toISOString();
+        saveBalance();
+      }
+
+      // clear form
+      amountEl.value=''; noteEl.value=''; // keep date/time
+      render();
+    }
+
+    // balance handlers
+    function onAddBalance(){
+      const val = prompt('Enter amount to ADD to current balance (positive number):', '0');
+      if(val === null) return;
+      const num = parseFloat(val);
+      if(isNaN(num)) return alert('Invalid number');
+      balance.amount = +(balance.amount || 0) + Math.round(num*100)/100;
+      balance.updated = new Date().toISOString();
+      saveBalance();
+      render();
+    }
+    function onSetStart(){
+      const val = prompt('Set starting balance (overwrites current):', (balance.amount||0));
+      if(val === null) return;
+      const num = parseFloat(val);
+      if(isNaN(num)) return alert('Invalid number');
+      balance.amount = Math.round(num*100)/100;
+      balance.updated = new Date().toISOString();
+      saveBalance();
+      render();
+    }
+
+    // edit/delete
+    function onEntryClick(e){
+      // find entry root
+      let target = e.target;
+      while(target && !target.dataset?.id) target = target.parentElement;
+      if(!target) return;
+      const id = target.dataset.id;
+      const entry = entries.find(x=>x.id===id);
+      if(!entry) return;
+      // show quick edit dialog
+      const action = prompt(`Edit entry (type 'delete' to remove)\nCurrent: ${entry.type} ₹${entry.amount} · ${entry.category} · ${entry.note}\n\nEnter new amount (or type 'delete')`, entry.amount);
+      if(action === null) return;
+      if(action.trim().toLowerCase() === 'delete'){
+        if(confirm('Delete this entry?')) {
+          // adjust balance reversing this entry
+          if(entry.type === 'income') balance.amount = +(balance.amount || 0) - entry.amount;
+          else balance.amount = +(balance.amount || 0) + entry.amount;
+          entries = entries.filter(x=>x.id!==id);
+          saveEntries(); saveBalance(); render();
+        }
+        return;
+      }
+      const newAmt = parseFloat(action);
+      if(isNaN(newAmt) || newAmt<=0) { alert('Invalid amount'); return; }
+      // allow editing category and note quickly
+      const newNote = prompt('New note (leave blank to keep)', entry.note);
+      const newCat = prompt('New category (leave blank to keep)', entry.category);
+      // update balance by difference
+      const diff = Math.round((newAmt - entry.amount)*100)/100;
+      if(entry.type === 'income') balance.amount = +(balance.amount || 0) + diff;
+      else balance.amount = +(balance.amount || 0) - diff;
+
+      entry.amount = Math.round(newAmt*100)/100;
+      if(newNote !== null && newNote.trim() !== '') entry.note = newNote.trim();
+      if(newCat !== null && newCat.trim() !== '') entry.category = newCat.trim();
+      entry.ts = new Date().toISOString(); // update timestamp to now
+      saveEntries(); saveBalance(); render();
+    }
+
+    // render
+    function render(){
+      // update balance display
+      currentBalanceEl.textContent = formatCurrency(balance.amount || 0);
+      balMetaEl.textContent = balance.updated ? ('Last updated: ' + new Date(balance.updated).toLocaleString()) : 'Last updated: -';
+
+      // compute totals
+      const now = new Date();
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const weekStart = startOfWeek(now);
+      const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+
+      let todayTotal = 0, weekTotal = 0, monthTotal = 0, incomeMonth = 0;
+
+      for(const e of entries){
+        const d = new Date(e.ts);
+        if(isSameDay(d, todayStart)) {
+          if(e.type === 'expense') todayTotal += e.amount; else todayTotal -= e.amount;
+        }
+        if(d >= weekStart){
+          if(e.type === 'expense') weekTotal += e.amount; else weekTotal -= e.amount;
+        }
+        if(d >= monthStart){
+          if(e.type === 'expense') monthTotal += e.amount; else monthTotal -= e.amount;
+          if(e.type === 'income') incomeMonth += e.amount;
+        }
+      }
+
+      todayN.textContent = '₹' + todayTotal.toFixed(2);
+      weekN.textContent = '₹' + weekTotal.toFixed(2);
+      monthN.textContent = '₹' + monthTotal.toFixed(2);
+      incomeN.textContent = '₹' + incomeMonth.toFixed(2);
+
+      // filter, sort, search
+      let visible = entries.slice();
+      if(activeFilter === 'today') visible = visible.filter(e => isSameDay(new Date(e.ts), todayStart));
+      if(activeFilter === 'week') visible = visible.filter(e => new Date(e.ts) >= weekStart);
+      if(activeFilter === 'month') visible = visible.filter(e => new Date(e.ts) >= monthStart);
+      const q = (search.value || '').trim().toLowerCase();
+      if(q){
+        visible = visible.filter(e => (e.note||'').toLowerCase().includes(q) || (e.category||'').toLowerCase().includes(q));
+      }
+
+      // sort
+      const s = sortBy.value;
+      if(s === 'new') visible.sort((a,b)=> new Date(b.ts)-new Date(a.ts));
+      else if(s==='old') visible.sort((a,b)=> new Date(a.ts)-new Date(b.ts));
+      else if(s==='amountDesc') visible.sort((a,b)=> b.amount - a.amount);
+      else if(s==='amountAsc') visible.sort((a,b)=> a.amount - b.amount);
+
+      // render list
+      entryList.innerHTML = '';
+      for(const e of visible.slice().reverse()){
+        const el = document.createElement('div');
+        el.className='entry';
+        el.dataset.id = e.id;
+        const d = new Date(e.ts);
+        el.innerHTML = `
+          <div style="flex:1">
+            <div style="display:flex; align-items:center; gap:8px; justify-content:space-between">
+              <div style="display:flex; gap:10px; align-items:center">
+                <div class="cat">${escapeHtml(e.category)}</div>
+                <div style="font-weight:700">${escapeHtml(e.note || '')}</div>
+              </div>
+              <div class="amt ${e.type==='expense'?'right':''}" style="color:${e.type==='expense'?'#ff8a8a':'#baf5d0'}">
+                ${e.type==='expense'?'- ':'+ '}${formatCurrency(e.amount)}
+              </div>
+            </div>
+            <div class="meta">${d.toLocaleString()}</div>
+          </div>
+        `;
+        entryList.appendChild(el);
+      }
+
+      listMeta.textContent = `Showing: ${capitalize(activeFilter)} · Total items: ${visible.length}`;
+
+      // charts
+      drawWeekChart();
+      drawCategoryChart();
+    }
+
+    // small utils
+    function formatCurrency(v){ return '₹' + (Number(v)||0).toFixed(2); }
+    function isSameDay(a,b){ return a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate(); }
+    function startOfWeek(d){
+      // week starts Monday
+      const copy = new Date(d);
+      const day = (copy.getDay()+6)%7; // Monday=0
+      copy.setDate(copy.getDate()-day);
+      copy.setHours(0,0,0,0);
+      return copy;
+    }
+    function capitalize(s){ if(!s) return s; return s[0].toUpperCase()+s.slice(1); }
+    function escapeHtml(s){ return String(s||'').replace(/[&<>"]/g, c=> ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+    /***********************
+     * Charts - simple canvas drawing (no libs)
+     ************************/
+    function drawWeekChart(){
+      const ctx = weekCanvas.getContext('2d');
+      const w = weekCanvas.width = weekCanvas.clientWidth * devicePixelRatio;
+      const h = weekCanvas.height = 160 * devicePixelRatio;
+      ctx.clearRect(0,0,w,h);
+
+      // compute last 7 days totals (expenses positive; incomes negative)
+      const days = [];
+      const labels = [];
+      for(let i=6;i>=0;i--){
+        const d = new Date(); d.setDate(d.getDate()-i);
+        d.setHours(0,0,0,0);
+        days.push(d);
+        labels.push(d.toLocaleDateString(undefined,{weekday:'short'}));
+      }
+
+      const vals = days.map(day=>{
+        let sum = 0;
+        for(const e of entries){
+          const d = new Date(e.ts);
+          if(isSameDay(d, day)){
+            if(e.type === 'expense') sum += e.amount;
+            else sum -= e.amount; // income reduces expense bar
+          }
+        }
+        return Math.round(sum*100)/100;
+      });
+
+      // draw axes + bars
+      const padding = 24*devicePixelRatio;
+      const availableW = w - padding*2;
+      const barW = availableW / vals.length * 0.6;
+      const maxV = Math.max(...vals.map(Math.abs), 10);
+      // draw baseline
+      ctx.fillStyle = 'rgba(255,255,255,0.04)';
+      ctx.fillRect(padding/2, h-28*devicePixelRatio, w-padding, 1*devicePixelRatio);
+
+      for(let i=0;i<vals.length;i++){
+        const x = padding + i*(availableW/vals.length) + (availableW/vals.length - barW)/2;
+        const val = vals[i];
+        const barH = Math.min(h-60*devicePixelRatio, Math.abs(val)/maxV * (h-60*devicePixelRatio));
+        const y = (val>=0) ? (h-40*devicePixelRatio - barH) : (h-40*devicePixelRatio);
+        ctx.fillStyle = val>=0 ? 'rgba(255,99,132,0.9)' : 'rgba(75,192,192,0.9)';
+        roundRect(ctx, x, y, barW, barH, 6*devicePixelRatio, true, false);
+
+        // label
+        ctx.fillStyle = 'rgba(255,255,255,0.6)';
+        ctx.font = `${10*devicePixelRatio}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText(labels[i], x + barW/2, h-8*devicePixelRatio);
+      }
+    }
+
+    function drawCategoryChart(){
+      const ctx = catCanvas.getContext('2d');
+      const w = catCanvas.width = catCanvas.clientWidth * devicePixelRatio;
+      const h = catCanvas.height = 160 * devicePixelRatio;
+      ctx.clearRect(0,0,w,h);
+
+      // calculate category totals (month)
+      const now = new Date();
+      const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+      const map = {};
+      for(const e of entries){
+        const d = new Date(e.ts);
+        if(d >= monthStart){
+          const k = e.category || 'Other';
+          map[k] = (map[k] || 0) + (e.type === 'expense' ? e.amount : -e.amount);
+        }
+      }
+      const items = Object.entries(map).sort((a,b)=> Math.abs(b[1]) - Math.abs(a[1]));
+      if(items.length === 0){
+        // draw placeholder
+        ctx.fillStyle = 'rgba(255,255,255,0.05)';
+        ctx.font = `${12*devicePixelRatio}px sans-serif`;
+        ctx.textAlign='center';
+        ctx.fillText('No category data this month', w/2, h/2);
+        return;
+      }
+
+      const total = items.reduce((s,kv)=> s + Math.abs(kv[1]), 0);
+      let start = -Math.PI/2;
+      const centerX = w/2;
+      const centerY = h/2;
+      const radius = Math.min(w,h)/3;
+      const palette = ['#06b6d4','#0891b2','#10b981','#f97316','#ef4444','#a78bfa','#f43f5e','#fb923c'];
+
+      for(let i=0;i<items.length;i++){
+        const k = items[i][0];
+        const v = Math.abs(items[i][1]);
+        const slice = v/total * Math.PI*2;
+        const end = start + slice;
+        ctx.beginPath();
+        ctx.moveTo(centerX, centerY);
+        ctx.arc(centerX, centerY, radius, start, end);
+        ctx.closePath();
+        ctx.fillStyle = palette[i % palette.length];
+        ctx.fill();
+        start = end;
+      }
+
+      // legend
+      ctx.font = `${11*devicePixelRatio}px sans-serif`;
+      let lx = 12*devicePixelRatio;
+      let ly = 8*devicePixelRatio;
+      for(let i=0;i<items.length;i++){
+        const k = items[i][0];
+        const v = items[i][1];
+        ctx.fillStyle = palette[i % palette.length];
+        roundRect(ctx, lx, ly - 8*devicePixelRatio, 12*devicePixelRatio, 12*devicePixelRatio, 3*devicePixelRatio, true, false);
+        ctx.fillStyle = 'rgba(255,255,255,0.8)';
+        ctx.textAlign = 'left';
+        ctx.fillText(`${k} · ${formatCurrency(v)}`, lx + 18*devicePixelRatio, ly + 4*devicePixelRatio);
+        ly += 18*devicePixelRatio;
+        if(ly > h - 20*devicePixelRatio) { ly = 8*devicePixelRatio; lx += 130*devicePixelRatio; }
+      }
+    }
+
+    function roundRect(ctx, x, y, w, h, r, fill, stroke){
+      if (typeof stroke === 'undefined') stroke = true;
+      if (typeof r === 'undefined') r = 5;
+      ctx.beginPath();
+      ctx.moveTo(x+r, y);
+      ctx.arcTo(x+w, y, x+w, y+h, r);
+      ctx.arcTo(x+w, y+h, x, y+h, r);
+      ctx.arcTo(x, y+h, x, y, r);
+      ctx.arcTo(x, y, x+w, y, r);
+      ctx.closePath();
+      if(fill) ctx.fill();
+      if(stroke) ctx.stroke();
+    }
+
+    /***********************
+     * Export / Import / Clear
+     ************************/
+    function doExport(){
+      const data = { entries, balance, exportedAt: new Date().toISOString() };
+      const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'pockettrack-backup-'+new Date().toISOString().slice(0,19).replace(/[:T]/g,'-') + '.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function handleImportFile(e){
+      const f = e.target.files[0];
+      if(!f) return;
+      const reader = new FileReader();
+      reader.onload =()=>{
+        try{
+          const data = JSON.parse(reader.result);
+          if(!data.entries || !Array.isArray(data.entries)) throw new Error('Invalid file');
+          if(confirm('Importing will REPLACE current data. Continue?')){
+            entries = data.entries.map(x=> ({...x, id: x.id || genId()}));
+            saveEntries();
+            if(data.balance) balance = data.balance;
+            saveBalance();
+            render();
+            alert('Imported successfully.');
+          }
+        }catch(err){
+          alert('Import failed: ' + err.message);
+        }
+      };
+      reader.readAsText(f);
+      importFile.value = '';
+    }
+
+    function clearAll(){
+      if(!confirm('Clear ALL entries and reset balance? This cannot be undone.')) return;
+      entries = [];
+      balance = { amount:0, updated: new Date().toISOString() };
+      saveEntries(); saveBalance();
+      render();
+    }
+
+    function restoreSampleData(){
+      if(!confirm('Replace current data with sample data?')) return;
+      entries = [
+        { id:genId(), amount:120, note:'Breakfast', category:'Food', type:'expense', ts: new Date().toISOString() },
+        { id:genId(), amount:2000, note:'Salary', category:'Income', type:'income', ts: new Date(new Date().setDate(new Date().getDate()-3)).toISOString() },
+        { id:genId(), amount:500, note:'Groceries', category:'Shopping', type:'expense', ts: new Date(new Date().setDate(new Date().getDate()-1)).toISOString() },
+        { id:genId(), amount:60, note:'Bus', category:'Travel', type:'expense', ts: new Date().toISOString() }
+      ];
+      balance = { amount: 3000, updated: new Date().toISOString() };
+      saveEntries(); saveBalance(); render();
+    }
+
+    // small helper to create a manifest so page can be installed
+    (function createManifest(){
+      const m = {
+        name: 'PocketTrack',
+        short_name: 'PocketTrack',
+        start_url: '.',
+        display: 'standalone',
+        background_color: '#071024',
+        theme_color: '#0f766e',
+        icons: []
+      };
+      const blob = new Blob([JSON.stringify(m)], {type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      document.getElementById('manifest-link').href = url;
+    })();
+
+    // initial render
+    render();
+
+    // make canvas responsive on resize
+    window.addEventListener('resize', ()=>{ render(); });
+
+  </script>
+</body>
+</html>
